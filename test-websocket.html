@@ -1,254 +1,80 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Тест WebSocket MVP</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background: #f5f5f5;
-        }
-        .container {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        .status {
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 5px;
-            font-weight: bold;
-        }
-        .connected { background: #d4edda; color: #155724; }
-        .disconnected { background: #f8d7da; color: #721c24; }
-        .connecting { background: #fff3cd; color: #856404; }
-        .log {
-            background: #f8f9fa;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            padding: 10px;
-            height: 300px;
-            overflow-y: auto;
-            font-family: monospace;
-            font-size: 12px;
-        }
-        .message {
-            margin: 5px 0;
-            padding: 8px;
-            border-radius: 5px;
-        }
-        .sent { background: #d1ecf1; text-align: right; }
-        .received { background: #d4edda; }
-        .controls {
-            margin: 20px 0;
-            display: flex;
-            gap: 10px;
-        }
-        input, button {
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-        }
-        button {
-            background: #007bff;
-            color: white;
-            border: none;
-            cursor: pointer;
-        }
-        button:hover { background: #0056b3; }
-        button:disabled {
-            background: #6c757d;
-            cursor: not-allowed;
-        }
-    </style>
+    <title>WebSocket Test</title>
+    <script src="https://cdn.socket.io/4.8.3/socket.io.min.js"></script>
 </head>
 <body>
-    <div class="container">
-        <h1>🔧 Тест WebSocket MVP</h1>
-        <p>Простой тест для проверки WebSocket сервера чата</p>
-        
-        <div class="controls">
-            <input type="text" id="username" placeholder="Ваше имя" value="ТестовыйПользователь">
-            <button id="connectBtn">Подключиться</button>
-            <button id="disconnectBtn" disabled>Отключиться</button>
-        </div>
-        
-        <div id="status" class="status disconnected">❌ Отключено</div>
-        
-        <div class="controls">
-            <input type="text" id="message" placeholder="Сообщение для отправки">
-            <input type="text" id="recipient" placeholder="Получатель" value="ДругойПользователь">
-            <button id="sendBtn" disabled>Отправить</button>
-        </div>
-        
-        <h3>📨 Сообщения:</h3>
-        <div id="messages" class="log"></div>
-        
-        <h3>📝 Лог событий:</h3>
-        <div id="eventLog" class="log"></div>
+    <h1>WebSocket Connection Test</h1>
+    
+    <div>
+        <label>WebSocket URL:</label>
+        <input type="text" id="wsUrl" value="ws://localhost:3001" style="width: 300px;">
+        <button onclick="connect()">Connect</button>
+        <button onclick="disconnect()">Disconnect</button>
     </div>
+    
+    <div id="status">Status: Not connected</div>
+    <div id="logs" style="height: 300px; overflow-y: scroll; border: 1px solid #ccc; padding: 10px; margin-top: 20px;"></div>
 
     <script>
         let socket = null;
-        const eventLog = document.getElementById('eventLog');
-        const messagesDiv = document.getElementById('messages');
+        const logsDiv = document.getElementById('logs');
         const statusDiv = document.getElementById('status');
-        const connectBtn = document.getElementById('connectBtn');
-        const disconnectBtn = document.getElementById('disconnectBtn');
-        const sendBtn = document.getElementById('sendBtn');
-        const usernameInput = document.getElementById('username');
-        const messageInput = document.getElementById('message');
-        const recipientInput = document.getElementById('recipient');
-
-        function logEvent(text) {
+        
+        function log(message) {
             const now = new Date().toLocaleTimeString();
-            const entry = document.createElement('div');
-            entry.textContent = `[${now}] ${text}`;
-            eventLog.appendChild(entry);
-            eventLog.scrollTop = eventLog.scrollHeight;
+            logsDiv.innerHTML += `<div>[${now}] ${message}</div>`;
+            logsDiv.scrollTop = logsDiv.scrollHeight;
         }
-
-        function addMessage(text, type = 'info') {
-            const message = document.createElement('div');
-            message.className = `message ${type}`;
-            message.textContent = text;
-            messagesDiv.appendChild(message);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        }
-
-        function updateStatus(connected) {
-            if (connected) {
-                statusDiv.textContent = '✅ Подключено к WebSocket серверу';
-                statusDiv.className = 'status connected';
-                connectBtn.disabled = true;
-                disconnectBtn.disabled = false;
-                sendBtn.disabled = false;
-            } else {
-                statusDiv.textContent = '❌ Отключено';
-                statusDiv.className = 'status disconnected';
-                connectBtn.disabled = false;
-                disconnectBtn.disabled = true;
-                sendBtn.disabled = true;
-            }
-        }
-
+        
         function connect() {
-            const username = usernameInput.value.trim();
-            if (!username) {
-                alert('Введите имя пользователя');
-                return;
-            }
-
-            logEvent('Подключение к WebSocket серверу...');
-            updateStatus(false);
+            const wsUrl = document.getElementById('wsUrl').value;
+            statusDiv.textContent = 'Status: Connecting...';
+            log(`Connecting to ${wsUrl}...`);
             
-            // Подключаемся к WebSocket серверу
-            socket = new WebSocket('ws://localhost:3001');
+            socket = io(wsUrl, {
+                transports: ['websocket', 'polling'],
+                reconnection: true,
+                reconnectionAttempts: 5,
+                reconnectionDelay: 1000,
+            });
             
-            socket.onopen = () => {
-                logEvent('✅ WebSocket соединение установлено');
-                updateStatus(true);
+            socket.on('connect', () => {
+                statusDiv.textContent = 'Status: Connected!';
+                log('✅ Connected to WebSocket server');
                 
-                // Регистрируем пользователя
-                const registerData = {
-                    type: 'register',
-                    username: username
-                };
-                socket.send(JSON.stringify(registerData));
-                logEvent(`👤 Регистрация пользователя: ${username}`);
-            };
+                // Register as a test user
+                socket.emit('register', 'test-user-from-browser');
+                log('Sent registration...');
+            });
             
-            socket.onmessage = (event) => {
-                try {
-                    const data = JSON.parse(event.data);
-                    logEvent(`📨 Получено сообщение: ${JSON.stringify(data).substring(0, 100)}...`);
-                    
-                    if (data.type === 'message') {
-                        addMessage(`📩 От ${data.from}: ${data.text}`, 'received');
-                    } else if (data.type === 'user_connected') {
-                        addMessage(`👤 Пользователь подключился: ${data.username}`, 'info');
-                    } else if (data.type === 'user_disconnected') {
-                        addMessage(`👤 Пользователь отключился: ${data.username}`, 'info');
-                    }
-                } catch (error) {
-                    logEvent(`❌ Ошибка обработки сообщения: ${error.message}`);
-                }
-            };
+            socket.on('registered', (data) => {
+                log(`✅ Registered: ${JSON.stringify(data)}`);
+            });
             
-            socket.onerror = (error) => {
-                logEvent(`❌ Ошибка WebSocket: ${error.message}`);
-            };
+            socket.on('connect_error', (error) => {
+                statusDiv.textContent = 'Status: Connection error';
+                log(`❌ Connection error: ${error.message}`);
+            });
             
-            socket.onclose = () => {
-                logEvent('🔌 WebSocket соединение закрыто');
-                updateStatus(false);
-                socket = null;
-            };
+            socket.on('disconnect', (reason) => {
+                statusDiv.textContent = 'Status: Disconnected';
+                log(`Disconnected: ${reason}`);
+            });
+            
+            socket.on('users_list', (users) => {
+                log(`📋 Users list received: ${users.length} users`);
+            });
         }
-
+        
         function disconnect() {
             if (socket) {
-                logEvent('Закрытие соединения...');
-                socket.close();
-                socket = null;
+                socket.disconnect();
+                statusDiv.textContent = 'Status: Disconnected by user';
+                log('Disconnected by user');
             }
         }
-
-        function sendMessage() {
-            if (!socket || socket.readyState !== WebSocket.OPEN) {
-                alert('Сначала подключитесь к серверу');
-                return;
-            }
-
-            const text = messageInput.value.trim();
-            const to = recipientInput.value.trim();
-            
-            if (!text) {
-                alert('Введите сообщение');
-                return;
-            }
-            
-            if (!to) {
-                alert('Введите получателя');
-                return;
-            }
-
-            const messageData = {
-                type: 'message',
-                to: to,
-                text: text,
-                timestamp: new Date().toISOString(),
-                from: usernameInput.value.trim()
-            };
-            
-            socket.send(JSON.stringify(messageData));
-            logEvent(`📤 Отправлено сообщение для ${to}: ${text.substring(0, 50)}...`);
-            addMessage(`📤 Для ${to}: ${text}`, 'sent');
-            
-            messageInput.value = '';
-            messageInput.focus();
-        }
-
-        // Назначаем обработчики событий
-        connectBtn.addEventListener('click', connect);
-        disconnectBtn.addEventListener('click', disconnect);
-        sendBtn.addEventListener('click', sendMessage);
-        
-        messageInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                sendMessage();
-            }
-        });
-
-        logEvent('Готов к тестированию WebSocket MVP');
-        logEvent('1. Введите имя пользователя');
-        logEvent('2. Нажмите "Подключиться"');
-        logEvent('3. Отправьте тестовое сообщение');
     </script>
 </body>
 </html>

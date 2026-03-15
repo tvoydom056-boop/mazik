@@ -7,11 +7,12 @@ export function validateUsername(username: string): boolean {
   return usernameRegex.test(username);
 }
 
-// Валидация WebSocket URL
+// Валидация WebSocket URL (socket.io использует http/https, не ws/wss)
 export function validateWsUrl(url: string): boolean {
   try {
     const wsUrl = new URL(url);
-    return wsUrl.protocol === "ws:" || wsUrl.protocol === "wss:";
+    // socket.io использует http:// или https:// для подключения
+    return wsUrl.protocol === "http:" || wsUrl.protocol === "https:" || wsUrl.protocol === "ws:" || wsUrl.protocol === "wss:";
   } catch {
     return false;
   }

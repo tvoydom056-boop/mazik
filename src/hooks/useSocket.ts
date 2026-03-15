@@ -48,6 +48,10 @@ export function useSocket({
   username,
   onMessageReceived,
 }: UseSocketProps): UseSocketReturn {
+  console.log('🚀🚀🚀 [useSocket] ХУК ВЫЗВАН 🚀🚀🚀');
+  console.log('🚀 [useSocket] Параметры хука:', { wsUrl, username });
+  console.log('🚀 [useSocket] wsUrl тип:', typeof wsUrl, 'значение:', wsUrl);
+  console.log('🚀 [useSocket] username тип:', typeof username, 'значение:', username);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<
@@ -125,10 +129,58 @@ export function useSocket({
   }, []);
 
   useEffect(() => {
+    console.log('════════════════════════════════════════');
+    console.log('🔧 [useSocket] useEffect ВЫЗВАН');
+    console.log('🔧 [useSocket] Параметры:', { wsUrl, username });
+    console.log('🔧 [useSocket] mounted:', mountedRef.current);
     mountedRef.current = true;
-    
+
+    // Отключаем предыдущее соединение, если оно есть
+    if (socketRef.current) {
+      console.log('🔌 [useSocket] Отключаю предыдущее соединение');
+      socketRef.current.disconnect();
+      socketRef.current = null;
+    }
+
     if (!wsUrl) {
-      console.error('WebSocket URL не указан');
+      console.log('⏸️ [useSocket] Пропускаю подключение: wsUrl пустой');
+      console.log('⏸️ [useSocket] wsUrl:', wsUrl);
+      console.log('⏸️ [useSocket] username:', username);
+      // Используем requestAnimationFrame для отложенного обновления состояния
+      requestAnimationFrame(() => {
+        setIsConnected(false);
+        setConnectionStatus('disconnected');
+      });
+      return;
+    }
+
+    if (!username) {
+      console.log('⏸️ [useSocket] Пропускаю подключение: username пустой');
+      console.log('⏸️ [useSocket] wsUrl:', wsUrl);
+      console.log('⏸️ [useSocket] username:', username);
+      // Используем requestAnimationFrame для отложенного обновления состояния
+      requestAnimationFrame(() => {
+        setIsConnected(false);
+        setConnectionStatus('disconnected');
+      });
+      return;
+    }
+
+    // Нормализуем URL: если начинается с ws:// или wss://, заменяем на http:// или https://
+    let normalizedUrl = wsUrl;
+    console.log(`🔧 [useSocket] Исходный URL для нормализации: "${wsUrl}"`);
+    if (wsUrl.startsWith('ws://')) {
+      normalizedUrl = wsUrl.replace('ws://', 'http://');
+      console.log(`🔧 [useSocket] Нормализован URL: ${wsUrl} -> ${normalizedUrl}`);
+    } else if (wsUrl.startsWith('wss://')) {
+      normalizedUrl = wsUrl.replace('wss://', 'https://');
+      console.log(`🔧 [useSocket] Нормализован URL: ${wsUrl} -> ${normalizedUrl}`);
+    } else {
+      console.log(`🔧 [useSocket] URL не требует нормализации: ${wsUrl}`);
+    }
+
+    if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
+      console.error('❌ [useSocket] Неверный URL. Должен начинаться с http://, https://, ws:// или wss://');
       return;
     }
 
@@ -138,12 +190,19 @@ export function useSocket({
     });
 
     try {
+      console.log('🔄 [useSocket] Попытка подключения к socket.io:', normalizedUrl);
+      console.log('🔄 [useSocket] Исходный URL:', wsUrl);
+      console.log('🔄 [useSocket] Имя пользователя:', username);
       // Подключаемся к реальному Socket.io серверу
-      const newSocket = io(wsUrl, {
-        transports: ['websocket', 'polling'],
+      const newSocket = io(normalizedUrl, {
+        transports: ['polling', 'websocket'], // Разрешаем оба транспорта
         reconnection: true,
         reconnectionAttempts: 5,
         reconnectionDelay: 1000,
+        timeout: 20000,
+        forceNew: false,
+        withCredentials: false,
+        path: '/socket.io/',
       });
 
       socketRef.current = newSocket;
@@ -154,21 +213,31 @@ export function useSocket({
 
       newSocket.on('connect', () => {
         console.log('✅ Socket.io подключен');
+        console.log('✅ Socket ID:', newSocket.id);
+        console.log('✅ Подключение к:', normalizedUrl);
         if (mountedRef.current) {
           setIsConnected(true);
           setConnectionStatus('connected');
 
           // Регистрируем пользователя
           if (username) {
+            console.log(`📨 Отправляю регистрацию для пользователя: ${username}`);
             newSocket.emit('register', username);
-            console.log(`👤 Регистрация пользователя: ${username}`);
+            console.log(`👤 Регистрация пользователя отправлена: ${username}`);
           }
         }
       });
 
+      // Обработка успешной регистрации
+      newSocket.on('registered', (data: SocketUserData) => {
+        console.log('✅ Регистрация подтверждена:', data);
+        console.log('✅ Пользователь зарегистрирован как:', data.username);
+        console.log('✅ Socket ID:', data.id);
+      });
+
       newSocket.on('disconnect', (reason?: unknown) => {
         const reasonStr = typeof reason === 'string' ? reason : 'Unknown reason';
-        console.log('Socket.io отключен:', reasonStr);
+        console.log('🔌 Socket.io отключен:', reasonStr);
         if (mountedRef.current) {
           setIsConnected(false);
           setConnectionStatus('disconnected');
@@ -177,7 +246,9 @@ export function useSocket({
 
       newSocket.on('connect_error', (error?: unknown) => {
         const errorObj = error instanceof Error ? error : new Error(String(error));
-        console.error('Ошибка подключения Socket.io:', errorObj);
+        console.error('❌ Ошибка подключения Socket.io:', errorObj);
+        console.error('❌ Подробности ошибки:', error);
+        console.error('❌ Проверьте, что сервер socket.io запущен на', normalizedUrl);
         if (mountedRef.current) {
           setConnectionStatus('error');
         }
@@ -212,7 +283,13 @@ export function useSocket({
       // Получение сообщения
       newSocket.on('message', (data: SocketMessageData) => {
         try {
-          console.log('📨 Получено сообщение через socket.io:', data);
+          console.log('📨 [useSocket] Получено сообщение через socket.io:', data);
+          console.log('📨 [useSocket] Текущий username:', username);
+          console.log('📨 [useSocket] Данные сообщения:', {
+            from: data.from,
+            to: data.to,
+            textLength: data.text?.length
+          });
 
           const message: Message = {
             id: data.id || generateId(),
@@ -276,6 +353,7 @@ export function useSocket({
 
       // Очистка
       return () => {
+        console.log('🧹 [useSocket] Очистка эффекта');
         mountedRef.current = false;
 
         if (demoInterval) {
@@ -283,6 +361,7 @@ export function useSocket({
         }
 
         if (newSocket && newSocket.connected) {
+          console.log('🔌 [useSocket] Отключаю socket перед очисткой');
           newSocket.disconnect();
         }
       };

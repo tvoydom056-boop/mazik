@@ -22,8 +22,9 @@ const server = http.createServer((req, res) => {
 // Создаем Socket.io сервер
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:3000",
-    methods: ["GET", "POST"]
+    origin: true, // Разрешить все origins для разработки
+    methods: ["GET", "POST"],
+    credentials: true
   }
 });
 

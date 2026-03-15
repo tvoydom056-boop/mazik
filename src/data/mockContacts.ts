@@ -106,7 +106,7 @@ export const mockMessages: Message[] = [
 // Конфигурация серверов
 export const serverConfigs = [
   {
-    wsUrl: 'wss://localhost:3001',
+    wsUrl: 'http://localhost:3001',
     name: 'Локальный сервер',
     description: 'Для разработки и тестирования',
     isDefault: true,

@@ -6,7 +6,7 @@ import { validateUsername, validateWsUrl } from '@/lib/utils';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
-  const [wsUrl, setWsUrl] = useState('wss://localhost:3001');
+  const [wsUrl, setWsUrl] = useState('http://localhost:3001');
   const [showEncryptionInfo, setShowEncryptionInfo] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; wsUrl?: string }>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -36,7 +36,7 @@ export default function LoginPage() {
     if (!wsUrl.trim()) {
       newErrors.wsUrl = 'Введите адрес WebSocket сервера';
     } else if (!validateWsUrl(wsUrl)) {
-      newErrors.wsUrl = 'Введите корректный WebSocket URL (ws:// или wss://)';
+      newErrors.wsUrl = 'Введите корректный URL (http://, https://, ws:// или wss://)';
     }
     
     setErrors(newErrors);
@@ -53,8 +53,15 @@ export default function LoginPage() {
     setIsLoading(true);
     
     // Сохраняем в localStorage
+    console.log('💾 Сохраняю в localStorage:', { username, wsUrl });
     localStorage.setItem('mazik-username', username);
     localStorage.setItem('mazik-ws-url', wsUrl);
+
+    // Проверяем, что сохранилось
+    console.log('🔍 Проверка localStorage после сохранения:', {
+      savedUsername: localStorage.getItem('mazik-username'),
+      savedWsUrl: localStorage.getItem('mazik-ws-url')
+    });
     
     // Перенаправляем в чат
     setTimeout(() => {
@@ -115,14 +122,14 @@ export default function LoginPage() {
               className={`w-full bg-[#1a1a1a] border ${
                 errors.wsUrl ? 'border-red-500' : 'border-[#1f1f1f]'
               } text-[#e5e5e5] rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#2563EB]`}
-              placeholder="wss://localhost:3001"
+              placeholder="http://localhost:3001"
               disabled={isLoading}
             />
             {errors.wsUrl && (
               <p className="mt-2 text-sm text-red-500">{errors.wsUrl}</p>
             )}
             <p className="mt-2 text-xs text-[#737373]">
-              Для разработки: wss://localhost:3001
+              Для разработки: http://localhost:3001
             </p>
           </div>
 
@@ -169,7 +176,76 @@ export default function LoginPage() {
               'Подключиться'
             )}
           </button>
+
+          {/* Тестовая кнопка для проверки socket.io */}
+          <button
+            type="button"
+            onClick={() => {
+              console.log('🔍 Тестирование socket.io подключения...');
+              // Импортируем socket.io-client динамически
+              import('socket.io-client').then((module) => {
+                const io = module.io || module.default;
+
+                const testSocket = io('http://localhost:3001', {
+                  transports: ['polling', 'websocket'], // Разрешаем оба транспорта
+                  timeout: 10000,
+                });
+
+                let isRegistered = false;
+                let isConnected = false;
+
+                testSocket.on('connect', () => {
+                  console.log('✅ socket.io тест: соединение установлено');
+                  isConnected = true;
+                  testSocket.emit('register', 'test-user-from-browser');
+                });
+
+                testSocket.on('registered', (data) => {
+                  console.log('✅ socket.io тест: зарегистрирован', data);
+                  isRegistered = true;
+                  setTimeout(() => {
+                    testSocket.disconnect();
+                    console.log('🔌 socket.io тест: соединение закрыто');
+                  }, 6000); // Увеличиваем время до отключения
+                });
+
+                testSocket.on('connect_error', (error) => {
+                  console.error('❌ socket.io тест: ошибка подключения', error);
+                });
+
+                testSocket.on('disconnect', (reason) => {
+                  console.log('🔌 socket.io тест: отключен', reason);
+                });
+
+                setTimeout(() => {
+                  if (isConnected && isRegistered) {
+                    console.log('✅ socket.io тест: всё работает!');
+                    testSocket.disconnect();
+                  } else {
+                    console.error('❌ socket.io тест: не удалось подключиться за 5 секунд');
+                  }
+                }, 5000);
+              }).catch((error) => {
+                console.error('❌ Не удалось загрузить socket.io-client', error);
+              });
+            }}
+            className="w-full mt-4 bg-[#666] text-white font-medium py-3 px-4 rounded-lg hover:bg-[#555] transition-colors"
+          >
+            Тест socket.io подключения
+          </button>
         </form>
+
+        {/* Кнопка для отладки - переход на /chat */}
+        <button
+          type="button"
+          onClick={() => {
+            console.log('🔗 Переход на /chat');
+            window.location.href = '/chat';
+          }}
+          className="w-full mt-4 bg-[#2563EB] text-white font-medium py-3 px-4 rounded-lg hover:bg-[#1d4ed8] transition-colors"
+        >
+          Перейти в чат (отладка)
+        </button>
 
         {/* Информация */}
         <div className="mt-8 text-center">

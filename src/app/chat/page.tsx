@@ -12,23 +12,82 @@ import { mockContacts, mockMessages } from '@/data/mockContacts';
 import { Contact, Message } from '@/types';
 
 export default function ChatPage() {
+  console.log('🏁 [ChatPage] КОМПОНЕНТ РЕНДЕРИТСЯ 🏁');
   const router = useRouter();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [username, setUsername] = useState<string>('');
-  const [wsUrl, setWsUrl] = useState<string>('wss://localhost:3001');
+  const [wsUrl, setWsUrl] = useState<string>('http://localhost:3001');
   const [selectedContact, setSelectedContact] = useState<Contact>(mockContacts[0]);
   const [messages, setMessages] = useState<Message[]>(mockMessages);
   const [showServerSelector, setShowServerSelector] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
 
-  // Хук WebSocket
+  console.log('🏁 [ChatPage] Текущее состояние:');
+  console.log('🏁 [ChatPage] username:', username);
+  console.log('🏁 [ChatPage] wsUrl:', wsUrl);
+  console.log('🏁 [ChatPage] isDataLoaded:', isDataLoaded);
+
+  // Эффект для отслеживания изменений состояния
+  useEffect(() => {
+    console.log('📊 [ChatPage] useEffect отслеживания состояния');
+    console.log('📊 [ChatPage] username изменился:', username);
+    console.log('📊 [ChatPage] wsUrl изменился:', wsUrl);
+    console.log('📊 [ChatPage] isDataLoaded:', isDataLoaded);
+  }, [username, wsUrl, isDataLoaded]);
+
+  // Загрузка данных пользователя
+  useEffect(() => {
+    console.log('🔍 [ChatPage] Загружаю данные из localStorage...');
+    console.log('🔍 [ChatPage] Весь localStorage:', localStorage);
+
+    const savedUsername = localStorage.getItem('mazik-username');
+    const savedWsUrl = localStorage.getItem('mazik-ws-url');
+
+    console.log('🔍 [ChatPage] Загруженные данные:', { savedUsername, savedWsUrl });
+    console.log('🔍 [ChatPage] Тип savedUsername:', typeof savedUsername);
+    console.log('🔍 [ChatPage] Длина savedUsername:', savedUsername?.length);
+
+    if (!savedUsername) {
+      console.log('⚠️ [ChatPage] username не найден, редирект на /login');
+      console.log('⚠️ [ChatPage] savedUsername значение:', savedUsername);
+      console.log('⚠️ [ChatPage] savedUsername === null?', savedUsername === null);
+      console.log('⚠️ [ChatPage] savedUsername === undefined?', savedUsername === undefined);
+      console.log('⚠️ [ChatPage] savedUsername === ""?', savedUsername === "");
+      router.push('/login');
+      return;
+    }
+
+    // Используем requestAnimationFrame для отложенного обновления состояния
+    requestAnimationFrame(() => {
+      console.log('🔄 [ChatPage] Устанавливаю username:', savedUsername);
+      console.log('🔄 [ChatPage] Устанавливаю wsUrl:', savedWsUrl);
+      setUsername(savedUsername);
+      if (savedWsUrl) {
+        setWsUrl(savedWsUrl);
+      }
+      setIsDataLoaded(true);
+      console.log('✅ [ChatPage] Данные загружены');
+      console.log('✅ [ChatPage] username теперь:', savedUsername);
+      console.log('✅ [ChatPage] wsUrl теперь:', savedWsUrl || wsUrl);
+      console.log('✅ [ChatPage] isDataLoaded:', true);
+    });
+  }, [router]);
+
+  // Хук WebSocket - вызываем только если есть username
+  console.log('🚨🚨🚨 [ChatPage] ВЫЗЫВАЮ useSocket 🚨🚨🚨');
+  console.log('🚨 [ChatPage] Вызываю useSocket с параметрами:', { wsUrl, username });
+  console.log('🚨 [ChatPage] username пустой?', !username);
+  console.log('🚨 [ChatPage] wsUrl:', wsUrl);
+  console.log('🚨 [ChatPage] wsUrl тип:', typeof wsUrl);
+  console.log('🚨 [ChatPage] username тип:', typeof username);
   const {
     isConnected,
     connectionStatus,
     sendMessage,
     connectedUsers,
   } = useSocket({
-    wsUrl,
+    wsUrl: username ? wsUrl : '', // Не подключаемся, если нет username
     username,
     onMessageReceived: (newMessage) => {
       if (newMessage.from === selectedContact.username) {
@@ -36,25 +95,6 @@ export default function ChatPage() {
       }
     },
   });
-
-  // Загрузка данных пользователя
-  useEffect(() => {
-    const savedUsername = localStorage.getItem('mazik-username');
-    const savedWsUrl = localStorage.getItem('mazik-ws-url');
-    
-    if (!savedUsername) {
-      router.push('/login');
-      return;
-    }
-    
-    // Используем requestAnimationFrame для отложенного обновления состояния
-    requestAnimationFrame(() => {
-      setUsername(savedUsername);
-      if (savedWsUrl) {
-        setWsUrl(savedWsUrl);
-      }
-    });
-  }, [router]);
 
   // Прокрутка к последнему сообщению
   useEffect(() => {
@@ -102,7 +142,9 @@ export default function ChatPage() {
   };
 
   // Если нет пользователя, показываем загрузку
+  console.log('🔍 [ChatPage] Проверка username для рендера:', username);
   if (!username) {
+    console.log('⏳ [ChatPage] Показываю загрузку, username пустой');
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
         <div className="text-center">
