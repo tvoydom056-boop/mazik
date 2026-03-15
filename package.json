@@ -10,16 +10,15 @@
   },
   "dependencies": {
     "@fontsource/inter": "^5.0.0",
-    "@radix-ui/react-avatar": "^1.1.11",
     "@types/socket.io-client": "^1.4.36",
     "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.0",
+    "clsx": "^2.1.1",
     "lucide-react": "^0.577.0",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "socket.io-client": "^4.8.3",
-    "tailwind-merge": "^2.5.0"
+    "tailwind-merge": "^2.6.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
