@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Contact } from '@/types';
 import { Search, Video } from 'lucide-react';
 
@@ -17,12 +17,23 @@ export function ChatHeader({
   onServerSelect,
   className,
 }: ChatHeaderProps) {
+  const [currentTime, setCurrentTime] = useState<number>(contact.lastSeen.getTime());
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      // Используем requestAnimationFrame для отложенного обновления состояния
+      requestAnimationFrame(() => {
+        setCurrentTime(Date.now());
+      });
+    }
+  }, []);
+
   const getStatusText = () => {
     if (contact.isOnline) {
       return 'В сети';
     }
-    
-    const minutesAgo = Math.floor((Date.now() - contact.lastSeen.getTime()) / (1000 * 60));
+
+    const minutesAgo = Math.floor((currentTime - contact.lastSeen.getTime()) / (1000 * 60));
     
     if (minutesAgo < 1) {
       return 'Только что';

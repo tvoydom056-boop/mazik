@@ -17,8 +17,11 @@ export default function LoginPage() {
     const savedUsername = localStorage.getItem('mazik-username');
     const savedWsUrl = localStorage.getItem('mazik-ws-url');
     
-    if (savedUsername) setUsername(savedUsername);
-    if (savedWsUrl) setWsUrl(savedWsUrl);
+    // Используем requestAnimationFrame для отложенного обновления состояния
+    requestAnimationFrame(() => {
+      if (savedUsername) setUsername(savedUsername);
+      if (savedWsUrl) setWsUrl(savedWsUrl);
+    });
   }, []);
 
   const validateForm = () => {

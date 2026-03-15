@@ -46,10 +46,13 @@ export default function ChatPage() {
       return;
     }
     
-    setUsername(savedUsername);
-    if (savedWsUrl) {
-      setWsUrl(savedWsUrl);
-    }
+    // Используем requestAnimationFrame для отложенного обновления состояния
+    requestAnimationFrame(() => {
+      setUsername(savedUsername);
+      if (savedWsUrl) {
+        setWsUrl(savedWsUrl);
+      }
+    });
   }, [router]);
 
   // Прокрутка к последнему сообщению

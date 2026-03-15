@@ -96,12 +96,19 @@ export function useSocket({
       return;
     }
 
-    try {
+    // Используем requestAnimationFrame для отложенного обновления состояния
+    requestAnimationFrame(() => {
       setConnectionStatus('connecting');
+    });
+
+    try {
       const newSocket = new WebSocket(wsUrl);
       
       socketRef.current = newSocket;
-      setSocket(newSocket);
+      // Используем requestAnimationFrame для отложенного обновления состояния
+      requestAnimationFrame(() => {
+        setSocket(newSocket);
+      });
 
       newSocket.onopen = () => {
         console.log('WebSocket подключен');
@@ -215,7 +222,10 @@ export function useSocket({
       };
     } catch (error) {
       console.error('Ошибка создания WebSocket:', error);
-      setConnectionStatus('error');
+      // Используем requestAnimationFrame для отложенного обновления состояния
+      requestAnimationFrame(() => {
+        setConnectionStatus('error');
+      });
     }
   }, [wsUrl, username, onMessageReceived, isConnected]);
 
