@@ -1,0 +1,193 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { ChatSidebar } from '@/components/ChatSidebar';
+import { ChatHeader } from '@/components/ChatHeader';
+import { MessageBubble } from '@/components/MessageBubble';
+import { ChatInput } from '@/components/ChatInput';
+import { ServerSelectorDialog } from '@/components/ServerSelectorDialog';
+import { useSocket } from '@/hooks/useSocket';
+import { mockContacts, mockMessages } from '@/data/mockContacts';
+import { Contact, Message } from '@/types';
+
+export default function ChatPage() {
+  const router = useRouter();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [username, setUsername] = useState<string>('');
+  const [wsUrl, setWsUrl] = useState<string>('wss://localhost:3001');
+  const [selectedContact, setSelectedContact] = useState<Contact>(mockContacts[0]);
+  const [messages, setMessages] = useState<Message[]>(mockMessages);
+  const [showServerSelector, setShowServerSelector] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(true);
+
+  // Хук WebSocket
+  const {
+    isConnected,
+    connectionStatus,
+    sendMessage,
+  } = useSocket({
+    wsUrl,
+    username,
+    onMessageReceived: (newMessage) => {
+      if (newMessage.from === selectedContact.username) {
+        setMessages(prev => [...prev, newMessage]);
+      }
+    },
+  });
+
+  // Загрузка данных пользователя
+  useEffect(() => {
+    const savedUsername = localStorage.getItem('secure-jabber-username');
+    const savedWsUrl = localStorage.getItem('secure-jabber-ws-url');
+    
+    if (!savedUsername) {
+      router.push('/login');
+      return;
+    }
+    
+    setUsername(savedUsername);
+    if (savedWsUrl) {
+      setWsUrl(savedWsUrl);
+    }
+  }, [router]);
+
+  // Прокрутка к последнему сообщению
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSelectContact = (contact: Contact) => {
+    setSelectedContact(contact);
+    setShowSidebar(false);
+  };
+
+  const handleSendMessage = (text: string) => {
+    if (!text.trim()) return;
+    
+    // Добавляем сообщение локально
+    const newMessage: Message = {
+      id: Date.now().toString(),
+      from: username,
+      to: selectedContact.username,
+      text,
+      timestamp: new Date(),
+      isOwn: true,
+      status: 'sending',
+      encrypted: true,
+    };
+    
+    setMessages(prev => [...prev, newMessage]);
+    
+    // Отправляем через WebSocket
+    sendMessage(text, selectedContact.username);
+    
+    // Обновляем последнее сообщение у контакта
+    const updatedContacts = mockContacts.map(contact => 
+      contact.id === selectedContact.id 
+        ? { ...contact, lastMessage: text, lastSeen: new Date() }
+        : contact
+    );
+    
+    // В реальном приложении здесь было бы обновление состояния контактов
+  };
+
+  const handleSelectServer = (newWsUrl: string) => {
+    setWsUrl(newWsUrl);
+    localStorage.setItem('secure-jabber-ws-url', newWsUrl);
+  };
+
+  // Если нет пользователя, показываем загрузку
+  if (!username) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin text-4xl mb-4">⟳</div>
+          <p className="text-[#e5e5e5]">Загружаем...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-screen bg-[#0a0a0a] overflow-hidden">
+      <div className="flex h-full">
+        {/* Сайдбар для десктопа */}
+        <div className={`hidden md:flex md:w-80 ${showSidebar ? 'md:flex' : 'md:hidden'}`}>
+          <ChatSidebar
+            currentUser={username}
+            activeContactId={selectedContact.id}
+            onSelectContact={handleSelectContact}
+            onNewChat={() => alert('Функция "Новый чат" в разработке')}
+          />
+        </div>
+
+        {/* Основная область чата */}
+        <div className="flex-1 flex flex-col">
+          {/* Заголовок чата */}
+          <ChatHeader
+            contact={selectedContact}
+            connectionStatus={connectionStatus}
+            onServerSelect={() => setShowServerSelector(true)}
+          />
+
+          {/* Сообщения */}
+          <div className="flex-1 overflow-y-auto bg-[#0f0f0f] p-4 md:p-6">
+            <div className="max-w-3xl mx-auto space-y-4">
+              {messages.map((message) => (
+                <MessageBubble
+                  key={message.id}
+                  message={message}
+                />
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+          </div>
+
+          {/* Ввод сообщения */}
+          <ChatInput
+            onSendMessage={handleSendMessage}
+            disabled={!isConnected}
+          />
+        </div>
+      </div>
+
+      {/* Кнопка меню для мобильных */}
+      <button
+        onClick={() => setShowSidebar(!showSidebar)}
+        className="md:hidden fixed bottom-4 right-4 bg-[#2563EB] text-white p-3 rounded-full shadow-lg z-10"
+      >
+        {showSidebar ? '✕' : '☰'}
+      </button>
+
+      {/* Сайдбар для мобильных */}
+      {showSidebar && (
+        <div className="md:hidden fixed inset-0 z-20">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setShowSidebar(false)} />
+          <div className="absolute inset-y-0 left-0 w-80">
+            <ChatSidebar
+              currentUser={username}
+              activeContactId={selectedContact.id}
+              onSelectContact={(contact) => {
+                handleSelectContact(contact);
+                setShowSidebar(false);
+              }}
+              onNewChat={() => {
+                alert('Функция "Новый чат" в разработке');
+                setShowSidebar(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Диалог выбора сервера */}
+      <ServerSelectorDialog
+        isOpen={showServerSelector}
+        currentServer={wsUrl}
+        onSelectServer={handleSelectServer}
+        onClose={() => setShowServerSelector(false)}
+      />
+    </div>
+  );
+}
