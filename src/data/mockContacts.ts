@@ -112,7 +112,7 @@ export const serverConfigs = [
     isDefault: true,
   },
   {
-    wsUrl: 'wss://secure-jabber-ws.railway.app',
+    wsUrl: 'wss://mazik-ws.railway.app',
     name: 'Railway (Production)',
     description: 'Основной продакшен сервер',
     isDefault: false,

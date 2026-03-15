@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Contact } from '@/types';
+import { Search, Video } from 'lucide-react';
 
 interface ChatHeaderProps {
   contact: Contact;
@@ -104,14 +105,14 @@ export function ChatHeader({
               className="p-2 rounded-full bg-[#1a1a1a] text-[#737373]"
               title="Поиск"
             >
-              🔍
+              <Search className="h-5 w-5" />
             </button>
             <button
               disabled
               className="p-2 rounded-full bg-[#1a1a1a] text-[#737373]"
               title="Видеозвонок"
             >
-              📹
+              <Video className="h-5 w-5" />
             </button>
           </div>
         </div>

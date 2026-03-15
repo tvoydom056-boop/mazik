@@ -10,8 +10,8 @@ export default function ChatPage() {
   
   useEffect(() => {
     // Используем setTimeout для отложенного обновления состояния
-    const savedUsername = localStorage.getItem('secure-jabber-username');
-    const savedWsUrl = localStorage.getItem('secure-jabber-ws-url');
+    const savedUsername = localStorage.getItem('mazik-username');
+    const savedWsUrl = localStorage.getItem('mazik-ws-url');
     
     if (!savedUsername) {
       router.push('/login');

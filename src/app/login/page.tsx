@@ -14,8 +14,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     // Загружаем сохраненные данные из localStorage
-    const savedUsername = localStorage.getItem('secure-jabber-username');
-    const savedWsUrl = localStorage.getItem('secure-jabber-ws-url');
+    const savedUsername = localStorage.getItem('mazik-username');
+    const savedWsUrl = localStorage.getItem('mazik-ws-url');
     
     if (savedUsername) setUsername(savedUsername);
     if (savedWsUrl) setWsUrl(savedWsUrl);
@@ -50,8 +50,8 @@ export default function LoginPage() {
     setIsLoading(true);
     
     // Сохраняем в localStorage
-    localStorage.setItem('secure-jabber-username', username);
-    localStorage.setItem('secure-jabber-ws-url', wsUrl);
+    localStorage.setItem('mazik-username', username);
+    localStorage.setItem('mazik-ws-url', wsUrl);
     
     // Перенаправляем в чат
     setTimeout(() => {
@@ -66,7 +66,7 @@ export default function LoginPage() {
         {/* Заголовок */}
         <div className="text-center mb-10">
           <h1 className="text-5xl font-bold text-[#e5e5e5] mb-4">
-            🔐 Secure Jabber
+    🔐 Mazik
           </h1>
           <p className="text-lg text-[#737373]">
             Зашифрованный. Приватный. Твой.
@@ -171,7 +171,7 @@ export default function LoginPage() {
         {/* Информация */}
         <div className="mt-8 text-center">
           <p className="text-sm text-[#737373]">
-            Secure Jabber — это приватный мессенджер с End-to-End шифрованием.
+            Mazik — это приватный мессенджер с End-to-End шифрованием.
           </p>
           <p className="text-sm text-[#737373] mt-2">
             Данные хранятся только на вашем устройстве и устройстве собеседника.

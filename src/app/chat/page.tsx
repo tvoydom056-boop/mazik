@@ -38,8 +38,8 @@ export default function ChatPage() {
 
   // Загрузка данных пользователя
   useEffect(() => {
-    const savedUsername = localStorage.getItem('secure-jabber-username');
-    const savedWsUrl = localStorage.getItem('secure-jabber-ws-url');
+    const savedUsername = localStorage.getItem('mazik-username');
+    const savedWsUrl = localStorage.getItem('mazik-ws-url');
     
     if (!savedUsername) {
       router.push('/login');
@@ -94,7 +94,7 @@ export default function ChatPage() {
 
   const handleSelectServer = (newWsUrl: string) => {
     setWsUrl(newWsUrl);
-    localStorage.setItem('secure-jabber-ws-url', newWsUrl);
+    localStorage.setItem('mazik-ws-url', newWsUrl);
   };
 
   // Если нет пользователя, показываем загрузку

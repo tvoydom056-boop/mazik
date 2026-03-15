@@ -4,6 +4,7 @@ import React from 'react';
 import { Contact } from '@/types';
 import { mockContacts } from '@/data/mockContacts';
 import { formatTime, cn } from '@/lib/utils';
+import { UserPlus, Settings } from 'lucide-react';
 
 interface ChatSidebarProps {
   currentUser?: string;
@@ -49,15 +50,17 @@ export function ChatSidebar({
       {/* Кнопки действий */}
       <div className="p-4 flex gap-2">
         <button
-          className="flex-1 bg-[#1a1a1a] border border-[#1f1f1f] hover:bg-[#262626] h-10 rounded-md flex items-center justify-center"
+          className="flex-1 bg-[#1a1a1a] border border-[#1f1f1f] hover:bg-[#262626] h-10 rounded-md flex items-center justify-center gap-2"
           onClick={onNewChat}
         >
-          <span className="text-[#e5e5e5]">+ Новый чат</span>
+          <UserPlus className="h-4 w-4 text-[#e5e5e5]" />
+          <span className="text-[#e5e5e5]">Новый чат</span>
         </button>
         <button
-          className="flex-1 bg-[#1a1a1a] border border-[#1f1f1f] hover:bg-[#262626] h-10 rounded-md flex items-center justify-center"
+          className="flex-1 bg-[#1a1a1a] border border-[#1f1f1f] hover:bg-[#262626] h-10 rounded-md flex items-center justify-center gap-2"
           disabled
         >
+          <Settings className="h-4 w-4 text-[#737373]" />
           <span className="text-[#737373]">Настройки</span>
         </button>
       </div>

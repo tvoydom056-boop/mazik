@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, KeyboardEvent } from 'react';
+import { Paperclip, Smile, Send } from 'lucide-react';
 
 interface ChatInputProps {
   onSendMessage: (text: string) => void;
@@ -72,14 +73,14 @@ export function ChatInput({ onSendMessage, disabled, className }: ChatInputProps
             className="p-3 rounded-full bg-[#262626] text-[#737373] hover:text-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed"
             title="Прикрепить файл"
           >
-            📎
+            <Paperclip className="h-5 w-5" />
           </button>
           <button
             disabled={disabled}
             className="p-3 rounded-full bg-[#262626] text-[#737373] hover:text-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed"
             title="Смайлики"
           >
-            😊
+            <Smile className="h-5 w-5" />
           </button>
           <button
             onClick={handleSend}
@@ -87,7 +88,7 @@ export function ChatInput({ onSendMessage, disabled, className }: ChatInputProps
             className="p-3 rounded-full bg-[#2563EB] text-white hover:bg-[#1d4ed8] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
             title="Отправить"
           >
-            <span className="font-bold">↑</span>
+            <Send className="h-5 w-5" />
           </button>
         </div>
       </div>

@@ -14,8 +14,8 @@ export default function LoginPage() {
 
   // Используем useCallback для безопасного обновления состояния
   const initializeFromStorage = useCallback(() => {
-    const savedUsername = localStorage.getItem('secure-jabber-username');
-    const savedWsUrl = localStorage.getItem('secure-jabber-ws-url');
+    const savedUsername = localStorage.getItem('mazik-username');
+    const savedWsUrl = localStorage.getItem('mazik-ws-url');
     
     if (savedUsername) {
       setUsername(savedUsername);
@@ -58,8 +58,8 @@ export default function LoginPage() {
     setIsLoading(true);
     
     // Сохраняем в localStorage
-    localStorage.setItem('secure-jabber-username', username);
-    localStorage.setItem('secure-jabber-ws-url', wsUrl);
+    localStorage.setItem('mazik-username', username);
+    localStorage.setItem('mazik-ws-url', wsUrl);
     
     // Перенаправляем в чат
     setTimeout(() => {
@@ -91,7 +91,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md animate-fadeInUp">
         <div className="text-center mb-10">
-          <h1 className="text-5xl font-bold text-[#e5e5e5] mb-4">🔐 Secure Jabber</h1>
+          <h1 className="text-5xl font-bold text-[#e5e5e5] mb-4">🔐 Mazik</h1>
           <p className="text-xl text-[#737373]">Зашифрованный. Приватный. Твой.</p>
         </div>
 
