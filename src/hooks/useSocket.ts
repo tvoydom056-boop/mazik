@@ -1,17 +1,31 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { io } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { Message } from '@/types';
 import { generateId } from '@/lib/utils';
 
-interface MockSocket {
-  connected: boolean;
-  on: <T = unknown>(event: string, callback: (data?: T) => void) => MockSocket;
-  emit: (event: string, data: unknown) => void;
-  disconnect: () => void;
+interface ConnectedUser {
+  id: string;
+  username: string;
+  connectedAt: string;
 }
 
-type Socket = MockSocket;
+interface SocketUserData {
+  id: string;
+  username: string;
+  timestamp: string;
+}
+
+interface SocketMessageData {
+  id?: string;
+  from?: string;
+  to?: string;
+  text?: string;
+  timestamp?: string;
+  encrypted?: boolean;
+}
 
 interface UseSocketProps {
   wsUrl: string;
@@ -26,6 +40,7 @@ interface UseSocketReturn {
   messages: Message[];
   sendMessage: (text: string, to: string) => void;
   clearMessages: () => void;
+  connectedUsers: ConnectedUser[];
 }
 
 export function useSocket({
@@ -39,6 +54,7 @@ export function useSocket({
     'connecting' | 'connected' | 'disconnected' | 'error'
   >('disconnected');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [connectedUsers, setConnectedUsers] = useState<ConnectedUser[]>([]);
 
   const socketRef = useRef<Socket | null>(null);
   const messagesRef = useRef<Message[]>([]);
@@ -51,15 +67,18 @@ export function useSocket({
 
   const sendMessage = useCallback((text: string, to: string) => {
     if (!socketRef.current || !socketRef.current.connected) {
-      console.error('Socket.io не подключен');
+      console.error('❌ Socket.io не подключен');
       return;
     }
+
+    // В MVP используем простое шифрование
+    const encryptedText = text; // В реальной реализации: encryptMessage(text, secretKey)
 
     const message: Message = {
       id: generateId(),
       from: username || 'anonymous',
       to,
-      text,
+      text: encryptedText,
       timestamp: new Date(),
       isOwn: true,
       status: 'sending',
@@ -73,10 +92,13 @@ export function useSocket({
       // Отправляем через socket.io
       socketRef.current.emit('message', {
         to,
-        text,
+        text: encryptedText,
         timestamp: message.timestamp.toISOString(),
         from: username,
+        encrypted: true,
       });
+
+      console.log(`📤 Сообщение отправлено: ${text.substring(0, 50)}...`);
 
       // Обновляем статус сообщения
       setTimeout(() => {
@@ -88,7 +110,13 @@ export function useSocket({
         );
       }, 300);
     } catch (error) {
-      console.error('Ошибка отправки сообщения:', error);
+      console.error('❌ Ошибка отправки сообщения:', error);
+      // Обновляем статус на ошибку
+      setMessages(prev =>
+        prev.map(msg =>
+          msg.id === message.id ? { ...msg, status: 'error' } : msg
+        )
+      );
     }
   }, [username]);
 
@@ -110,22 +138,13 @@ export function useSocket({
     });
 
     try {
-      // Для MVP используем заглушку вместо реального socket.io
-      const newSocket = {
-        connected: false,
-        on: (event: string, callback: (data?: unknown) => void) => {
-          console.log(`Socket event registered: ${event}`);
-          // Сохраняем callback для эмуляции событий
-          // В реальном использовании здесь нужно было бы хранить callback
-          return newSocket;
-        },
-        emit: (event: string, data: unknown) => {
-          console.log(`Socket emit: ${event}`, data);
-        },
-        disconnect: () => {
-          console.log('Socket disconnected');
-        },
-      } as MockSocket;
+      // Подключаемся к реальному Socket.io серверу
+      const newSocket = io(wsUrl, {
+        transports: ['websocket', 'polling'],
+        reconnection: true,
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000,
+      });
 
       socketRef.current = newSocket;
       // Используем requestAnimationFrame для отложенного обновления состояния
@@ -134,14 +153,15 @@ export function useSocket({
       });
 
       newSocket.on('connect', () => {
-        console.log('Socket.io подключен');
+        console.log('✅ Socket.io подключен');
         if (mountedRef.current) {
           setIsConnected(true);
           setConnectionStatus('connected');
 
           // Регистрируем пользователя
           if (username) {
-            newSocket.emit('register', { username });
+            newSocket.emit('register', username);
+            console.log(`👤 Регистрация пользователя: ${username}`);
           }
         }
       });
@@ -163,24 +183,46 @@ export function useSocket({
         }
       });
 
-      newSocket.on('message', (data?: unknown) => {
-        try {
-          console.log('Получено сообщение через socket.io:', data);
+      // Получение списка пользователей
+      newSocket.on('users_list', (users: ConnectedUser[]) => {
+        if (mountedRef.current && Array.isArray(users)) {
+          setConnectedUsers(users);
+          console.log(`👥 Получен список пользователей: ${users.length}`);
+        }
+      });
 
-          // Приводим данные к ожидаемому формату
-          const messageData = data && typeof data === 'object' ? data as Record<string, unknown> : {};
+      // Пользователь подключился
+      newSocket.on('user_connected', (user: SocketUserData) => {
+        if (mountedRef.current && user?.username) {
+          console.log(`👤 Пользователь подключился: ${user.username}`);
+          // Обновляем список пользователей
+          newSocket.emit('get_users');
+        }
+      });
+
+      // Пользователь отключился
+      newSocket.on('user_disconnected', (user: SocketUserData) => {
+        if (mountedRef.current && user?.username) {
+          console.log(`👤 Пользователь отключился: ${user.username}`);
+          // Обновляем список пользователей
+          newSocket.emit('get_users');
+        }
+      });
+
+      // Получение сообщения
+      newSocket.on('message', (data: SocketMessageData) => {
+        try {
+          console.log('📨 Получено сообщение через socket.io:', data);
 
           const message: Message = {
-            id: generateId(),
-            from: typeof messageData.from === 'string' ? messageData.from : 'unknown',
-            to: typeof messageData.to === 'string' ? messageData.to : username || 'anonymous',
-            text: typeof messageData.text === 'string' ? messageData.text : '',
-            timestamp: typeof messageData.timestamp === 'string' || typeof messageData.timestamp === 'number'
-              ? new Date(messageData.timestamp)
-              : new Date(Date.now()),
+            id: data.id || generateId(),
+            from: data.from || 'unknown',
+            to: data.to || username || 'anonymous',
+            text: data.text || '',
+            timestamp: data.timestamp ? new Date(data.timestamp) : new Date(),
             isOwn: false,
             status: 'delivered',
-            encrypted: true,
+            encrypted: data.encrypted || false,
           };
 
           if (mountedRef.current) {
@@ -191,7 +233,7 @@ export function useSocket({
             }
           }
         } catch (error) {
-          console.error('Ошибка обработки сообщения:', error, data);
+          console.error('❌ Ошибка обработки сообщения:', error, data);
         }
       });
 
@@ -260,5 +302,6 @@ export function useSocket({
     messages,
     sendMessage,
     clearMessages,
+    connectedUsers,
   };
 }

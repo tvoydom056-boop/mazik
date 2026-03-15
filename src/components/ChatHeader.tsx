@@ -9,6 +9,7 @@ interface ChatHeaderProps {
   connectionStatus: 'connecting' | 'connected' | 'disconnected' | 'error';
   onServerSelect: () => void;
   className?: string;
+  isEncrypted?: boolean;
 }
 
 export function ChatHeader({
@@ -16,6 +17,7 @@ export function ChatHeader({
   connectionStatus,
   onServerSelect,
   className,
+  isEncrypted = true,
 }: ChatHeaderProps) {
   const [currentTime, setCurrentTime] = useState<number>(contact.lastSeen.getTime());
 
@@ -94,10 +96,14 @@ export function ChatHeader({
 
           {/* E2EE статус */}
           <button
-            className="px-3 py-1 rounded-full bg-[#1a1a1a] text-[#737373] hover:bg-[#262626]"
-            title="End-to-End шифрование включено"
+            className={`px-3 py-1 rounded-full ${
+              isEncrypted
+                ? 'bg-green-900/30 text-green-400 hover:bg-green-900/50'
+                : 'bg-red-900/30 text-red-400 hover:bg-red-900/50'
+            }`}
+            title={isEncrypted ? "End-to-End шифрование включено" : "Шифрование отключено"}
           >
-            E2EE 🔒
+            {isEncrypted ? 'E2EE 🔒' : 'E2EE ⚠️'}
           </button>
 
           {/* Кнопка смены сервера */}

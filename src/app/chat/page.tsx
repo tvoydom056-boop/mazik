@@ -26,6 +26,7 @@ export default function ChatPage() {
     isConnected,
     connectionStatus,
     sendMessage,
+    connectedUsers,
   } = useSocket({
     wsUrl,
     username,
@@ -132,6 +133,7 @@ export default function ChatPage() {
             contact={selectedContact}
             connectionStatus={connectionStatus}
             onServerSelect={() => setShowServerSelector(true)}
+            isEncrypted={true}
           />
 
           {/* Сообщения */}

@@ -7,7 +7,7 @@ export interface Message {
   text: string;
   timestamp: Date;
   isOwn: boolean;
-  status: 'sending' | 'sent' | 'delivered' | 'read';
+  status: 'sending' | 'sent' | 'delivered' | 'read' | 'error';
   encrypted: boolean;
 }
 
